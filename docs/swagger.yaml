@@ -1,0 +1,183 @@
+basePath: /
+definitions:
+  github_com_aircase_auth-service_internal_authclaims.IntrospectRequest:
+    properties:
+      token:
+        type: string
+    type: object
+  github_com_aircase_auth-service_internal_authclaims.IntrospectResponse:
+    properties:
+      active:
+        type: boolean
+      exp:
+        description: token expiry, Unix seconds
+        type: integer
+      user_id:
+        description: hex-encoded Mongo ObjectID
+        type: string
+    type: object
+  internal_handler.credentials:
+    properties:
+      email:
+        type: string
+      password:
+        minLength: 8
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  internal_handler.tokenResponse:
+    properties:
+      token:
+        type: string
+    type: object
+host: localhost:8081
+info:
+  contact:
+    email: harutyun.dokhoyan@picsart.com
+    name: API Support
+  description: Registration, login, and JWT issuance/introspection.
+  license:
+    name: MIT
+  title: AirCase Auth Service
+  version: "1.0"
+paths:
+  /api/v1/auth/introspect:
+    post:
+      consumes:
+      - application/json
+      description: Validates a JWT and returns whether it is active plus its identity
+        claims (RFC 7662-style). Used by api-service.
+      parameters:
+      - description: Token to introspect (or send it as a Bearer header)
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/github_com_aircase_auth-service_internal_authclaims.IntrospectRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_aircase_auth-service_internal_authclaims.IntrospectResponse'
+      summary: Introspect token
+      tags:
+      - auth
+  /api/v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Verifies credentials and returns a signed JWT.
+      parameters:
+      - description: Email and password
+        in: body
+        name: credentials
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.credentials'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_handler.tokenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Login
+      tags:
+      - auth
+  /api/v1/auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Creates a new user account with an email and password.
+      parameters:
+      - description: Email and password
+        in: body
+        name: credentials
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.credentials'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Register
+      tags:
+      - auth
+  /api/v1/ping:
+    get:
+      description: Example protected endpoint that responds with "pong". Requires
+        a Bearer JWT.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      security:
+      - BearerAuth: []
+      summary: Ping
+      tags:
+      - example
+  /health:
+    get:
+      description: Returns the service status, used for liveness/readiness probes.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Health check
+      tags:
+      - system
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and your JWT, e.g. "Bearer eyJhbGci...".
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
