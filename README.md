@@ -1,4 +1,4 @@
-# aircase-auth-service
+# auth-service
 
 Authentication microservice for AirCase. Owns the `users` collection and is the
 **only** holder of the JWT signing secret.
